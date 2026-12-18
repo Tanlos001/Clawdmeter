@@ -804,6 +804,9 @@ pub async fn run(paths: Paths, mut commands: mpsc::UnboundedReceiver<Command>, s
 
         // ---- write ----
         // Nothing else goes to the board while an update streams.
+        // Fork: the board keeps one write until its loop reads it, so the
+        // Homelab write waits for a tick without a usage write.
+        let mut wrote_usage = false;
         if let Some(l) = link.as_ref().filter(|_| update.is_none()) {
             if let Some(w) = engine
                 .next_write(now, HostClock { utc_offset_secs: clawdmeter_core::platform::utc_offset_secs(), ..host })
@@ -821,6 +824,7 @@ pub async fn run(paths: Paths, mut commands: mpsc::UnboundedReceiver<Command>, s
                     Ok(()) => {
                         engine.mark_written(now, &w);
                         last_write_at = Some(now);
+                        wrote_usage = true;
                     }
                     Err(e) => {
                         log::warn!("write failed: {e}");
@@ -840,9 +844,9 @@ pub async fn run(paths: Paths, mut commands: mpsc::UnboundedReceiver<Command>, s
         // Its own write, after the usage one, never while an update streams.
         if link.is_none() {
             homelab.forget_link();
-        } else if let Some(l) = link.as_ref().filter(|_| update.is_none()) {
+        } else if let Some(l) = link.as_ref().filter(|_| update.is_none() && !wrote_usage) {
             if let Some(bytes) = homelab.next(now) {
-                log::debug!("Homelab: {}", String::from_utf8_lossy(&bytes));
+                log::info!("Homelab: {}", String::from_utf8_lossy(&bytes));
                 match l.write(&bytes).await {
                     Ok(()) => homelab.mark_sent(now, bytes),
                     Err(e) => log::warn!("homelab write failed: {e}"),
