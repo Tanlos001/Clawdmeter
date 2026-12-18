@@ -1030,6 +1030,10 @@ mod tests {
             if path.extension().is_none_or(|e| e != "cpp") {
                 continue;
             }
+            // Fork: the Homelab page's write has keys of its own (`homelab.rs`).
+            if path.file_name().is_some_and(|n| n == "homelab.cpp") {
+                continue;
+            }
             let src = std::fs::read_to_string(&path).unwrap_or_default();
             for part in src.split("doc[\"").skip(1) {
                 if let Some(end) = part.find('"') {

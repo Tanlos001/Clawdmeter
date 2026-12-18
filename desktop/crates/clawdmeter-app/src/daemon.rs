@@ -439,6 +439,8 @@ pub async fn run(paths: Paths, mut commands: mpsc::UnboundedReceiver<Command>, s
     engine.seed_events(&seed);
     engine.set_hooks_installed(tail.exists());
     let cache = AddressCache::new(paths.ble_address_file());
+    // Fork: the Homelab page's file, forwarded as its own write.
+    let mut homelab = clawdmeter_core::homelab::HomelabFeed::new(paths.homelab_file(), MAX_WRITE);
     let link_opts = LinkOptions::default();
 
     let mut claude = usage::find_claude(engine.settings().claude_path.as_deref(), &paths.home);
@@ -830,6 +832,20 @@ pub async fn run(paths: Paths, mut commands: mpsc::UnboundedReceiver<Command>, s
                             reconnect.retry_in(now, 2);
                         }
                     }
+                }
+            }
+        }
+
+        // ---- fork: the Homelab page ----
+        // Its own write, after the usage one, never while an update streams.
+        if link.is_none() {
+            homelab.forget_link();
+        } else if let Some(l) = link.as_ref().filter(|_| update.is_none()) {
+            if let Some(bytes) = homelab.next(now) {
+                log::debug!("Homelab: {}", String::from_utf8_lossy(&bytes));
+                match l.write(&bytes).await {
+                    Ok(()) => homelab.mark_sent(now, bytes),
+                    Err(e) => log::warn!("homelab write failed: {e}"),
                 }
             }
         }

@@ -8,6 +8,7 @@
 #include "idle.h"
 #include "minimal_mode.h"
 #include "ota_ui.h"
+#include "homelab_ui.h"
 #include "hal/board_caps.h"
 #include "usage_rate.h"
 #include <Arduino.h>
@@ -316,6 +317,7 @@ static void indev_cb(lv_event_t* e) {
     // The firmware-update screen covers everything and takes every tap: one
     // that allows the update mustn't bring his face up over it or end an alert.
     if (ota_ui_visible()) return;
+    if (homelab_ui_visible()) return;   // fork: the Homelab page takes its own taps
     lv_point_t p = { 0, 0 };
     if (touch_indev) lv_indev_get_point(touch_indev, &p);
     director_tap(p.x);

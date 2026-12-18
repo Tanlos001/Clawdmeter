@@ -60,6 +60,12 @@ impl Paths {
         self.state_dir.join("attention")
     }
 
+    /// Fork: the Homelab page's data, written by a script on this computer
+    /// and forwarded to the board ([`crate::homelab`]).
+    pub fn homelab_file(&self) -> PathBuf {
+        self.state_dir.join("homelab.json")
+    }
+
     /// Cached device address (one line).
     pub fn ble_address_file(&self) -> PathBuf {
         self.state_dir.join("ble-address")

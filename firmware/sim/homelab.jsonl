@@ -1,0 +1,3 @@
+# Fork: the Homelab page. A usage payload, then the page's own write.
+{"name":"usage","hold_ms":2000,"s":34,"sr":7,"w":46,"wr":777,"ok":true,"a":1}
+{"name":"homelab","hold_ms":600000,"hx":1,"sv":[["Jellyfin",1],["Seerr",1],["Sonarr",1],["Radarr",1],["NZBGet",1],["qBittorrent",2],["Valheim",0],["Palworld",1]],"st":[["CPU","14%"],["RAM","41%"],["GPU","52C"],["Pool","18.2 TB free"]],"np":[["The Bear - S3E4 - Doors","Living room",42],["Interstellar","Bedroom TV",77]],"nt":[17,"Valheim","Server crashed"]}

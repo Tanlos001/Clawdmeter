@@ -33,6 +33,7 @@ pub mod codex;
 pub mod config;
 pub mod engine;
 pub mod events;
+pub mod homelab;
 pub mod keep_awake;
 pub mod launch;
 pub mod oauth;

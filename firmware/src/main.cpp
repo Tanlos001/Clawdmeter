@@ -35,6 +35,8 @@
 #include "hal/imu_hal.h"
 #include "hal/sound_hal.h"
 #include "hal/board_info_hal.h"
+#include "homelab.h"
+#include "homelab_ui.h"
 
 static UsageData usage = {};
 
@@ -77,6 +79,26 @@ static void rounder_cb(lv_event_t* e) {
 // touch-hold re-pair on boards without a PWR button.
 static bool touch_down = false;
 
+// Fork: a quick sideways swipe opens or closes the Homelab page
+// (homelab_ui.h). Fed the filtered press state, so a swipe that wakes the
+// panel does nothing.
+static void homelab_swipe(bool pressed, uint16_t x, uint16_t y) {
+    static bool     down = false;
+    static uint16_t sx = 0, sy = 0, lx = 0, ly = 0;
+    static uint32_t since = 0;
+    if (pressed) {
+        if (!down) { down = true; sx = lx = x; sy = ly = y; since = millis(); }
+        else       { lx = x; ly = y; }
+        return;
+    }
+    if (!down) return;
+    down = false;
+    const int dx = (int)lx - (int)sx, dy = (int)ly - (int)sy;
+    const int adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+    if (adx > display_geometry().width / 4 && adx > 2 * ady && millis() - since < 1200 && !ota_ui_visible())
+        homelab_ui_toggle();
+}
+
 static void my_touch_cb(lv_indev_t* indev, lv_indev_data_t* data) {
     uint16_t x, y;
     bool pressed;
@@ -108,6 +130,7 @@ static void my_touch_cb(lv_indev_t* indev, lv_indev_data_t* data) {
     }
 
     touch_down = pressed;
+    homelab_swipe(pressed, x, y);
     if (pressed) {
         data->point.x = x;
         data->point.y = y;
@@ -232,6 +255,13 @@ static void check_serial_cmd() {
                 if (cmd_buf[14] == ' ') attn_anim_set(atoi(cmd_buf + 15));
                 Serial.printf("{\"attention_anim\":%d}\n", attn_anim_get());
             }
+            else if (strncmp(cmd_buf, "homelab", 7) == 0) {
+                // QA (fork): `homelab on|off|toggle`, the Homelab page.
+                if (strcmp(cmd_buf, "homelab on") == 0) homelab_ui_show();
+                else if (strcmp(cmd_buf, "homelab off") == 0) homelab_ui_hide();
+                else homelab_ui_toggle();
+                Serial.printf("{\"homelab\":%s}\n", homelab_ui_visible() ? "true" : "false");
+            }
             else if (strcmp(cmd_buf, "buttons") == 0) {
                 // QA: what the primary, secondary and PWR buttons do (`k1`..`k3`).
                 Serial.printf("{\"k1\":%ld,\"k2\":%ld,\"k3\":%ld}\n",
@@ -337,6 +367,7 @@ static void relayout(void) {
     ui_relayout();          // meters, corner mascot, performer
     director_relayout();    // face, and every beat back to rest
     ota_ui_relayout();      // the update overlay, if built
+    homelab_ui_relayout();  // the fork's Homelab page, if built
     ui_update_ble_status(ble_get_state(), ble_get_device_name(), ble_get_mac_address());
 }
 
@@ -578,6 +609,7 @@ static void button_run_release(ButtonSlot slot, ButtonRun* r) {
 void loop() {
     idle_tick();
     ota_ui_tick();   // before drawing: back over anything raised since (the screensaver face)
+    homelab_ui_tick();
     lv_timer_handler();
     ui_tick_anim();
     ble_tick();
@@ -619,6 +651,7 @@ void loop() {
                 // the update screen swallows it (no key, no alert dismissed
                 // behind it).
                 else if (ota_button_press() || ota_ui_visible()) primary_wake_swallowed = true;
+                else if (homelab_ui_visible()) { homelab_ui_hide(); primary_wake_swallowed = true; }
                 // No touchscreen: BOOT dismisses an active alert first and is
                 // not a push-to-talk press then.
                 else if (director_button(true)) primary_wake_swallowed = true;
@@ -641,6 +674,7 @@ void loop() {
                 if (secondary_now) {
                     if (idle_consume_wake_press()) secondary_wake_swallowed = true;
                     else if (ota_button_press() || ota_ui_visible()) secondary_wake_swallowed = true;
+                    else if (homelab_ui_visible()) { homelab_ui_hide(); secondary_wake_swallowed = true; }
                     else {
                         button_run_press(BTN_SLOT_SECONDARY, &secondary_run, button_action_get(BTN_SLOT_SECONDARY), true);
                         director_button(false);
@@ -656,7 +690,8 @@ void loop() {
         }
 
         if (power_hal_pwr_pressed()) {
-            if (!idle_consume_wake_press() && !ota_button_press() && !ota_ui_visible()) {
+            if (homelab_ui_visible()) homelab_ui_hide();
+            else if (!idle_consume_wake_press() && !ota_button_press() && !ota_ui_visible()) {
                 // Counts as you being here. On a touchless board whose only
                 // button this is, it dismisses an active alert first; else it
                 // runs its action, once (the press registers on release).
@@ -699,8 +734,35 @@ void loop() {
 
     check_serial_cmd();
 
-    if (ble_has_data()) {
-        if (parse_json(ble_get_data(), &usage)) {
+    const char* rx_json = ble_has_data() ? ble_get_data() : nullptr;   // read once: it clears the flag
+    if (rx_json && homelab_is_payload(rx_json)) {
+        // Fork: the Homelab page's own write (homelab.h), never a usage payload.
+        static HomelabData hl;
+        static uint32_t last_alert_id = 0;
+        static bool alert_seen = false;
+        if (homelab_parse(rx_json, &hl)) {
+            homelab_ui_set(&hl);
+            // A new ntfy message: the chime and Clawd's alert, like a Claude
+            // Code alert. The same id again (every rewrite) stays quiet.
+            if (hl.has_alert && (!alert_seen || hl.alert_id != last_alert_id)) {
+                const bool first = !alert_seen;
+                alert_seen = true;
+                last_alert_id = hl.alert_id;
+                if (!first) {
+                    char line[sizeof(usage.alert_msg)];
+                    homelab_alert_line(&hl, line, sizeof(line));
+                    if (homelab_ui_visible()) homelab_ui_hide();
+                    if (!idle_in_quiet_hours()) sound_hal_chime();
+                    idle_note_activity();
+                    director_alert(line);
+                }
+            }
+            ble_send_ack();
+        } else {
+            ble_send_nack();
+        }
+    } else if (rx_json) {
+        if (parse_json(rx_json, &usage)) {
             // Fast + slow clock bookkeeping: rate sample (replays skipped),
             // hook activity lift, event dedupe. See signals.h.
             const SignalsUpdate sig = signals_ingest(&usage);

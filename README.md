@@ -1,5 +1,10 @@
 # Clawdmeter
 
+> **Fork with a Homelab page.** Swipe sideways on the meters to see Uptime Kuma
+> services, server stats and what's playing on Jellyfin, and get ntfy alerts
+> on the board. Setup: [docs/homelab.md](docs/homelab.md). Upstream:
+> [HermannBjorgvin/Clawdmeter](https://github.com/HermannBjorgvin/Clawdmeter).
+
 [![As featured on TechCrunch](https://img.shields.io/badge/As%20featured%20on-TechCrunch-0A9E01?style=for-the-badge&logo=techcrunch&logoColor=white)](https://techcrunch.com/2026/05/14/clawdmeter-turns-your-claude-code-usage-stats-into-a-tiny-desktop-dashboard/)
 
 <picture>
