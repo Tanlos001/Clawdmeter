@@ -3,6 +3,9 @@
 // playing on Jellyfin, over everything else (lv_layer_top, under the update
 // screen). Swipe sideways on the meters to open it; a tap, a swipe, any
 // button or HOMELAB_UI_SHOW_MS closes it. Data comes from homelab.h.
+// With `cy` set, the board also cycles between the meters and the page on
+// its own, but never over an alert, the screensaver face, an update or a
+// dark panel, and only while the data is fresh.
 #include <stdint.h>
 #include "homelab.h"
 

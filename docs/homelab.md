@@ -16,7 +16,9 @@ Code alert.
 
 **Swipe left or right on the meters** to open the page. A tap, another
 swipe or any button closes it, and it goes back to the meters by itself after
-90 seconds. If no data has arrived for three minutes the title reads
+90 seconds. With `$CycleSec` set in the script (20 by default), the board
+also flips between the meters and the page on its own while idle, never over
+an alert, the screensaver face or a dark panel. If no data has arrived for three minutes the title reads
 "Homelab (stale)".
 
 ## How the data gets there
@@ -88,6 +90,7 @@ optional, and a missing list empties that section on the board.
 | `sv` | Services: `[name, state]`, state `0` down, `1` up, `2` pending, `3` maintenance. At most 8; names up to 15 characters. |
 | `st` | Stats: `[label, value]`, at most 4; labels up to 7 characters, values up to 13. |
 | `np` | Now playing: `[title, who, percent]`, at most 2; percent optional. |
+| `cy` | Cycle: seconds on the meters, then on the page, while idle. `0` or absent = only on a swipe; otherwise 5 to 600. |
 | `nt` | Newest alert: `[id, title, message]`. The board chimes once per new `id` (the script uses the ntfy message's Unix time), never for the first one it sees after starting, and never in quiet hours. |
 
 Text is shown as printable ASCII only: the script strips accents, and the

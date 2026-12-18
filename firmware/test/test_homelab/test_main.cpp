@@ -72,6 +72,20 @@ static void test_long_names_are_cut(void) {
     TEST_ASSERT_EQUAL_UINT8(HL_PENDING, d.svc[0].state);   // unknown state
 }
 
+static void test_cycle(void) {
+    HomelabData d;
+    TEST_ASSERT_TRUE(homelab_parse("{\"hx\":1}", &d));
+    TEST_ASSERT_EQUAL_UINT16(0, d.cycle_s);                  // absent: off
+    TEST_ASSERT_TRUE(homelab_parse("{\"hx\":1,\"cy\":20}", &d));
+    TEST_ASSERT_EQUAL_UINT16(20, d.cycle_s);
+    TEST_ASSERT_TRUE(homelab_parse("{\"hx\":1,\"cy\":2}", &d));
+    TEST_ASSERT_EQUAL_UINT16(5, d.cycle_s);                  // at least 5 s
+    TEST_ASSERT_TRUE(homelab_parse("{\"hx\":1,\"cy\":9999}", &d));
+    TEST_ASSERT_EQUAL_UINT16(600, d.cycle_s);
+    TEST_ASSERT_TRUE(homelab_parse("{\"hx\":1,\"cy\":-3}", &d));
+    TEST_ASSERT_EQUAL_UINT16(0, d.cycle_s);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_tells_homelab_writes_apart);
@@ -79,5 +93,6 @@ int main(int, char**) {
     RUN_TEST(test_full_payload);
     RUN_TEST(test_limits_and_cleanup);
     RUN_TEST(test_long_names_are_cut);
+    RUN_TEST(test_cycle);
     return UNITY_END();
 }

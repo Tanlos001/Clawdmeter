@@ -214,6 +214,8 @@ void director_alert(const char* message) {
 
 void director_alert_clear(void) { end_attention(ATTN_END_CLEAR); }
 
+bool director_alert_active(void) { return attention_on; }
+
 bool director_take_dismissed(void) {
     const bool d = attention_dismissed;
     attention_dismissed = false;

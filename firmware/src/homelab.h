@@ -11,7 +11,9 @@
 //                                             2 pending / 3 maintenance
 //    "st":[["CPU","12%"],["GPU","48C"]],     stats: label, value
 //    "np":[["The Bear S3E4","Living room",42]],      now playing: title, who, % played
-//    "nt":[17,"Valheim","Server crashed"]}    newest alert: id, title, message
+//    "nt":[17,"Valheim","Server crashed"],    newest alert: id, title, message
+//    "cy":20}                                 cycle: seconds each on the meters
+//                                             and the page while idle; 0 off
 //
 // Every list is optional; an absent one empties that section. Text is kept as
 // printable ASCII (anything else reads '?'), cut to the field sizes below.
@@ -50,6 +52,7 @@ struct HomelabData {
     uint32_t       alert_id;
     char           alert_title[32];
     char           alert_msg[96];
+    uint16_t       cycle_s;          // `cy`: 0 = no cycling, else 5-600 s
 };
 
 // True when `json` is a homelab write (has a top-level "hx" key). Cheap: a

@@ -34,6 +34,7 @@ void director_on_payload(const UsageData* d, const SignalsUpdate* sig);
 void director_alert(const char* message);   // attention hook fired
 void director_alert_clear(void);            // the session moved on
 bool director_take_dismissed(void);         // an alert ended on the device since the last call
+bool director_alert_active(void);           // fork: an alert is up (the Homelab page's cycle waits)
 
 // Any touch press at screen x (wired internally to LVGL). On the meters it's
 // tapping the aquarium: the face comes up, curious, for a while (a tap on it

@@ -10,6 +10,9 @@
 #include "layout.h"
 #include "ota_ui.h"
 #include "theme.h"
+#include "face.h"
+#include "idle.h"
+#include "clawd_director.h"
 
 static HomelabData data = {};
 static bool        have_data = false;
@@ -17,10 +20,23 @@ static uint32_t    data_ms = 0;      // when the last write arrived
 static uint32_t    shown_ms = 0;     // when the page came up
 static bool        shown_stale = false;
 static lv_obj_t*   panel = nullptr;
+static bool        auto_shown = false;  // up because of the cycle, not a swipe
+static uint32_t    phase_ms = 0;        // when the cycle's current half began
 
 static void on_click(lv_event_t* e) {
     (void)e;
     homelab_ui_hide();
+}
+
+static void build(void);
+
+static void show(bool by_cycle) {
+    if (ota_ui_visible()) return;   // the update screen comes first
+    build();
+    lv_obj_clear_flag(panel, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(panel);
+    shown_ms = millis();
+    auto_shown = by_cycle;
 }
 
 static lv_obj_t* label(lv_obj_t* parent, const lv_font_t* font, lv_color_t color, const char* text) {
@@ -200,16 +216,12 @@ void homelab_ui_set(const HomelabData* d) {
     if (homelab_ui_visible()) build();
 }
 
-void homelab_ui_show(void) {
-    if (ota_ui_visible()) return;   // the update screen comes first
-    build();
-    lv_obj_clear_flag(panel, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_move_foreground(panel);
-    shown_ms = millis();
-}
+void homelab_ui_show(void) { show(false); }
 
 void homelab_ui_hide(void) {
     if (panel) lv_obj_add_flag(panel, LV_OBJ_FLAG_HIDDEN);
+    auto_shown = false;
+    phase_ms = millis();   // the meters get a whole turn before the cycle comes back
 }
 
 void homelab_ui_toggle(void) {
@@ -222,8 +234,34 @@ bool homelab_ui_visible(void) {
 }
 
 void homelab_ui_tick(void) {
-    if (!homelab_ui_visible()) return;
-    if (ota_ui_visible() || millis() - shown_ms > HOMELAB_UI_SHOW_MS) {
+    const uint32_t now = millis();
+    const uint32_t cycle_ms = have_data ? (uint32_t)data.cycle_s * 1000u : 0;
+    const bool fresh = have_data && now - data_ms <= HOMELAB_UI_STALE_MS;
+    // Anything more important on screen holds the cycle: an alert, the
+    // screensaver face, an update, or the panel dark.
+    const bool held = ota_ui_visible() || face_visible() || director_alert_active() || idle_is_asleep();
+
+    if (!homelab_ui_visible()) {
+        if (held || !cycle_ms || !fresh) {
+            phase_ms = now;   // the meters' turn starts over once it's clear
+            return;
+        }
+        if (now - phase_ms >= cycle_ms) {
+            show(true);
+            phase_ms = now;
+        }
+        return;
+    }
+    if (ota_ui_visible()) {
+        homelab_ui_hide();
+        return;
+    }
+    if (auto_shown) {
+        if (held || !cycle_ms || now - phase_ms >= cycle_ms) {
+            homelab_ui_hide();
+            return;
+        }
+    } else if (now - shown_ms > HOMELAB_UI_SHOW_MS) {
         homelab_ui_hide();
         return;
     }
@@ -236,7 +274,8 @@ void homelab_ui_tick(void) {
 void homelab_ui_relayout(void) {
     if (!panel) return;
     const bool visible = homelab_ui_visible();
+    const bool by_cycle = auto_shown;
     lv_obj_delete(panel);
     panel = nullptr;
-    if (visible) homelab_ui_show();
+    if (visible) show(by_cycle);
 }

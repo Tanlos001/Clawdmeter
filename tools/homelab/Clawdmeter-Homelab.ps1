@@ -60,6 +60,11 @@ $Drives         = [ordered]@{ 'Pool' = 'E' }
 # Shorter names for the board (Kuma monitor name = shown name).
 $NameMap        = @{}
 
+# The board flips between the meters and the Homelab page on its own every
+# this many seconds while idle (alerts and the screensaver come first).
+# 0 = only when you swipe.
+$CycleSec       = 20
+
 $IntervalSec    = 15
 $OutFile        = Join-Path $env:LOCALAPPDATA 'Clawdmeter\homelab.json'
 $StateFile      = Join-Path $env:LOCALAPPDATA 'Clawdmeter\homelab-state.json'
@@ -127,6 +132,7 @@ function Build-Json($svc, $stats, $np, $alert) {
         }) -join ',') + ']'
     }
     if ($alert) { $parts += '"nt":[' + $alert.Id + ',' + (Js $alert.Title) + ',' + (Js $alert.Message) + ']' }
+    if ($CycleSec -gt 0) { $parts += '"cy":' + [int]$CycleSec }
     return '{' + ($parts -join ',') + '}'
 }
 

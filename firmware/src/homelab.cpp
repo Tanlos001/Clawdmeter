@@ -70,6 +70,11 @@ bool homelab_parse(const char* json, HomelabData* out) {
         if (!d.alert_title[0] && !d.alert_msg[0]) d.has_alert = false;
     }
 
+    if (doc["cy"].is<int>()) {
+        const int cy = doc["cy"].as<int>();
+        d.cycle_s = (uint16_t)(cy <= 0 ? 0 : cy < 5 ? 5 : cy > 600 ? 600 : cy);
+    }
+
     *out = d;
     return true;
 }
