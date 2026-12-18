@@ -16,7 +16,8 @@ use clawdmeter_core::autostart::{self, LaunchMode};
 use clawdmeter_core::buttons::{KeyChord, LabelStyle, MediaKey, Unmappable, MOD_ALT, MOD_CTRL, MOD_GUI, MOD_SHIFT};
 use clawdmeter_core::config::{
     parse_rgb, AlertOn, AttentionAnim, Button, ButtonAction, ClockMode, ColorToken, ConfigFile, DeviceTheme,
-    DisplaySleep, Palette, QuietHours, ResetTime, Rotation, ScreensaverAfter, TimeOfDay, LIVELINESS_MAX,
+    DisplaySleep, FaceEyes, FaceStyle, Palette, QuietHours, ResetTime, Rotation, ScreensaverAfter, TimeOfDay,
+    LIVELINESS_MAX,
 };
 use clawdmeter_core::platform::{Appearance, AppearanceWatch};
 use clawdmeter_core::themes::{FollowTheme, FOLLOWING, PRESETS};
@@ -885,6 +886,45 @@ impl SettingsView {
                 move |a, _, cx| {
                     let _ = me.update(cx, |v, cx| {
                         v.save(|s, _| s.screensaver = a);
+                        cx.notify();
+                    });
+                },
+            ),
+        ));
+        // Fork: the screensaver face's own colours (`sf`).
+        let me = cx.entity().downgrade();
+        pane = pane.child(field(
+            t,
+            "Screensaver face",
+            "Clawd's colours, or a black face with coloured eyes. The little Clawd on the meters keeps his colour.",
+            segmented(
+                t,
+                "face-style",
+                &[(FaceStyle::Clawd, "Clawd"), (FaceStyle::Black, "Black")],
+                &self.settings.face_style,
+                true,
+                move |f, _, cx| {
+                    let _ = me.update(cx, |v, cx| {
+                        v.save(|s, _| s.face_style = f);
+                        cx.notify();
+                    });
+                },
+            ),
+        ));
+        let me = cx.entity().downgrade();
+        pane = pane.child(field(
+            t,
+            "Face eyes",
+            "The eye colour on the black face.",
+            segmented(
+                t,
+                "face-eyes",
+                &FaceEyes::ALL.map(|e| (e, face_eyes_label(e))),
+                &self.settings.face_eyes,
+                self.settings.face_style == FaceStyle::Black,
+                move |e, _, cx| {
+                    let _ = me.update(cx, |v, cx| {
+                        v.save(|s, _| s.face_eyes = e);
                         cx.notify();
                     });
                 },
@@ -2796,6 +2836,17 @@ fn liveliness_info(level: u8) -> &'static str {
         3 => "Corner acts now and then, a show after a busy stretch, a screensaver while you're away.",
         4 => "Livelier: more corner acts, and shows come sooner and more often.",
         _ => "Frequent shows and reactions. Even a moderately busy stretch earns a show.",
+    }
+}
+
+fn face_eyes_label(e: FaceEyes) -> &'static str {
+    match e {
+        FaceEyes::Orange => "Orange",
+        FaceEyes::Cyan => "Cyan",
+        FaceEyes::Pink => "Pink",
+        FaceEyes::Green => "Green",
+        FaceEyes::Purple => "Purple",
+        FaceEyes::White => "White",
     }
 }
 

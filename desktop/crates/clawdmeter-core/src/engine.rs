@@ -229,6 +229,7 @@ pub struct Engine {
     sent_k: Option<[u32; 3]>,
     /// Last `th` sent.
     sent_th: Option<Palette>,
+    sent_sf: Option<String>,
     /// The rotation the device last got (`ro`).
     sent_ro: Option<i8>,
     /// The OS's light/dark mode, which picks System's or Solarized's palette.
@@ -305,6 +306,7 @@ impl Engine {
             sent_quiet: None,
             sent_k: None,
             sent_th: None,
+            sent_sf: None,
             sent_ro: None,
             appearance: Appearance::default(),
             sent_tf: None,
@@ -465,6 +467,7 @@ impl Engine {
         self.sent_quiet = None;
         self.sent_k = None;
         self.sent_th = None;
+        self.sent_sf = None;
         self.sent_ro = None;
         self.sent_tf = None;
         self.sent_clock_on = None;
@@ -920,6 +923,7 @@ impl Engine {
         let quiet = self.quiet_hours();
         let k = self.settings.buttons.map(ButtonAction::code);
         let th = self.colors();
+        let sf = crate::config::face_code(self.settings.face_style, self.settings.face_eyes);
         // Only a chosen orientation goes out: without one the board keeps its
         // own (a CYD left in landscape stays there).
         let ro = self.settings.rotation.map(Rotation::code);
@@ -941,6 +945,7 @@ impl Engine {
             || self.sent_quiet != quiet
             || self.sent_k != Some(k)
             || self.sent_th != Some(th)
+            || self.sent_sf.as_deref() != Some(sf.as_str())
             || (ro.is_some() && self.sent_ro != ro)
             || self.sent_tf != Some(tf)
             || self.sent_clock_on != Some(clock.is_some());
@@ -1014,6 +1019,7 @@ impl Engine {
             }
             [p.k1, p.k2, p.k3] = k.map(Some);
             p.th = Some(th);
+            p.sf = Some(sf);
             p.ro = ro;
             // The Fable overlay's colour goes with Claude's numbers only; the
             // device keeps the last one, and the Codex screen draws no strip.
@@ -1092,6 +1098,9 @@ impl Engine {
         }
         if let Some(th) = w.payload.th {
             self.sent_th = Some(th);
+        }
+        if let Some(sf) = &w.payload.sf {
+            self.sent_sf = Some(sf.clone());
         }
         if let Some(ro) = w.payload.ro {
             self.sent_ro = Some(ro);
@@ -1228,7 +1237,7 @@ mod tests {
         assert_eq!(w.kind, WriteKind::Poll);
         assert_eq!(
             w.payload.to_json(),
-            r#"{"s":15,"sr":60,"w":10,"wr":1440,"st":"allowed","acct":"pro","ok":true,"lv":3,"aa":120,"pm":0,"rt":0,"ss":10,"pk":1,"ds":0,"k1":1,"k2":2,"k3":6,"th":"0000001f1f1efaf9f5b0aea5d97757788c5dd97757c0392b2a2a28d97757141413","fc":"9775c7"}"#
+            r#"{"s":15,"sr":60,"w":10,"wr":1440,"st":"allowed","acct":"pro","ok":true,"lv":3,"aa":120,"pm":0,"rt":0,"ss":10,"pk":1,"ds":0,"k1":1,"k2":2,"k3":6,"th":"0000001f1f1efaf9f5b0aea5d97757788c5dd97757c0392b2a2a28d97757141413","fc":"9775c7","sf":"t"}"#
         );
         assert!(write(&mut e, T0 + 1).is_none());
     }
@@ -1250,7 +1259,7 @@ mod tests {
         let w = write(&mut e, T0).unwrap();
         assert_eq!(
             w.payload.to_json(),
-            r#"{"s":0,"sr":-1,"w":48,"wr":1440,"st":"allowed","acct":"week","ok":true,"lv":3,"aa":120,"pm":0,"rt":0,"ss":10,"pk":1,"ds":0,"k1":1,"k2":2,"k3":6,"th":"0000001f1f1efaf9f5b0aea5d97757788c5dd97757c0392b2a2a28d97757141413","fc":"9775c7"}"#
+            r#"{"s":0,"sr":-1,"w":48,"wr":1440,"st":"allowed","acct":"week","ok":true,"lv":3,"aa":120,"pm":0,"rt":0,"ss":10,"pk":1,"ds":0,"k1":1,"k2":2,"k3":6,"th":"0000001f1f1efaf9f5b0aea5d97757788c5dd97757c0392b2a2a28d97757141413","fc":"9775c7","sf":"t"}"#
         );
         // An account with the limit still wakes at its session reset.
         e.on_poll_results(T0 + 200, vec![(dir.clone(), Ok(reading(5)))]);
@@ -1269,7 +1278,7 @@ mod tests {
         assert_eq!(hb.kind, WriteKind::Heartbeat);
         assert_eq!(
             hb.payload.to_json(),
-            r#"{"s":15,"sr":55,"w":10,"wr":1435,"st":"allowed","acct":"pro","c":1,"ok":true,"rp":1,"lv":3,"aa":120,"pm":0,"rt":0,"ss":10,"pk":1,"ds":0,"k1":1,"k2":2,"k3":6,"th":"0000001f1f1efaf9f5b0aea5d97757788c5dd97757c0392b2a2a28d97757141413","fc":"9775c7"}"#
+            r#"{"s":15,"sr":55,"w":10,"wr":1435,"st":"allowed","acct":"pro","c":1,"ok":true,"rp":1,"lv":3,"aa":120,"pm":0,"rt":0,"ss":10,"pk":1,"ds":0,"k1":1,"k2":2,"k3":6,"th":"0000001f1f1efaf9f5b0aea5d97757788c5dd97757c0392b2a2a28d97757141413","fc":"9775c7","sf":"t"}"#
         );
         // Three misses: stale, heartbeats stop so the device's freshness lapses.
         for i in 1..=3 {

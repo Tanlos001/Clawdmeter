@@ -52,6 +52,17 @@ bool theme_parse_rgb(const char* s, uint32_t* out);
 uint32_t theme_fable_hex(void);           // starts at FABLE_COLOR_DEFAULT
 bool theme_fable_set(uint32_t rgb);       // true when it changed
 
+// Fork: the screensaver face's own colours (payload `sf`). Off (the default),
+// the face is TH_CLAWD with TH_EYE eyes, as upstream; on, `fill` and `eye`,
+// so the face can be black with coloured eyes while the corner sprite keeps
+// TH_CLAWD. `s` is "t" (follow the theme) or twelve hex digits, fill then
+// eyes; anything else returns false and leaves the outputs untouched.
+bool theme_parse_face(const char* s, bool* custom, uint32_t* fill, uint32_t* eye);
+bool theme_face_set(bool custom, uint32_t fill, uint32_t eye);   // true when it changed
+bool theme_face_custom(void);
+uint32_t theme_face_fill_hex(void);       // the face's colour now
+uint32_t theme_face_eye_hex(void);        // its eyes' colour now
+
 // The official Clawd art in TH_CLAWD: its body orange becomes `clawd` and
 // the shaded side of his body the same shade of it; every other colour in
 // the art (eyes, props, scenery) is unchanged. A palette swap at draw time,

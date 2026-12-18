@@ -81,6 +81,42 @@ bool theme_fable_set(uint32_t rgb) {
     return true;
 }
 
+static bool     face_custom = false;
+static uint32_t face_fill = 0, face_eye = 0;
+
+bool theme_parse_face(const char* s, bool* custom, uint32_t* fill, uint32_t* eye) {
+    if (!s) return false;
+    if (strcmp(s, "t") == 0) {
+        *custom = false;
+        return true;
+    }
+    if (strlen(s) != 12) return false;
+    char a[7], b[7];
+    memcpy(a, s, 6); a[6] = '\0';
+    memcpy(b, s + 6, 6); b[6] = '\0';
+    uint32_t f, e;
+    if (!theme_parse_rgb(a, &f) || !theme_parse_rgb(b, &e)) return false;
+    *custom = true;
+    *fill = f;
+    *eye = e;
+    return true;
+}
+
+bool theme_face_set(bool custom, uint32_t fill, uint32_t eye) {
+    fill &= 0xffffff;
+    eye &= 0xffffff;
+    if (!custom) { fill = 0; eye = 0; }
+    if (custom == face_custom && fill == face_fill && eye == face_eye) return false;
+    face_custom = custom;
+    face_fill = fill;
+    face_eye = eye;
+    return true;
+}
+
+bool theme_face_custom(void) { return face_custom; }
+uint32_t theme_face_fill_hex(void) { return face_custom ? face_fill : palette[TH_CLAWD]; }
+uint32_t theme_face_eye_hex(void) { return face_custom ? face_eye : palette[TH_EYE]; }
+
 uint16_t theme_rgb565(uint32_t rgb) {
     return (uint16_t)(((rgb >> 8) & 0xf800) | ((rgb >> 5) & 0x07e0) | ((rgb >> 3) & 0x001f));
 }

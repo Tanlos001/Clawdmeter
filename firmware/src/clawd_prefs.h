@@ -41,6 +41,7 @@ void    button_action_set(ButtonSlot slot, int32_t action);   // apply; saved on
 int32_t button_action_get(ButtonSlot slot);
 void theme_set(const uint32_t p[TH_COUNT]);   // repaint live; saved only when it changes
 void fable_color_set(uint32_t rgb);           // repaint live; saved only when it changes
+void face_style_set(bool custom, uint32_t fill, uint32_t eye);   // fork: `sf`; saved only when it changes
 
 // Display rotation (`ro`). -1 = auto (BoardCaps::orient_auto: the IMU, or a
 // button), 0..3 = fixed quarter turns clockwise from upright, only those in

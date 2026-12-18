@@ -159,6 +159,7 @@ bool payload_parse(const char* json, UsageData* out, const char** err) {
     d.btn_pwr       = button_field(doc["k3"]);
     d.has_theme = theme_parse_hex(doc["th"] | "", d.theme);
     d.has_fable_color = theme_parse_rgb(doc["fc"] | "", &d.fable_color);
+    d.has_face_style = theme_parse_face(doc["sf"] | "", &d.face_custom, &d.face_fill, &d.face_eye);
 
     d.ok = doc["ok"] | false;
     d.valid = true;

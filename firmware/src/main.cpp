@@ -803,6 +803,7 @@ void loop() {
             if (usage.btn_pwr >= 0)       button_action_set(BTN_SLOT_PWR, usage.btn_pwr);
             if (usage.has_theme) theme_set(usage.theme);
             if (usage.has_fable_color) fable_color_set(usage.fable_color);
+            if (usage.has_face_style) face_style_set(usage.face_custom, usage.face_fill, usage.face_eye);
             ui_update(&usage);
             ota_on_payload();   // a freshly updated image can be kept (ota.h)
             // A prompt (or you're back after a gap): you're at the computer,

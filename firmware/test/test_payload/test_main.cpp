@@ -429,6 +429,22 @@ static void test_codex_fields(void) {
     TEST_ASSERT_EQUAL_INT(-1, d.resets_held);
 }
 
+// Fork: `sf`, the screensaver face's colours.
+static void test_face_style(void) {
+    UsageData d;
+    TEST_ASSERT_TRUE(payload_parse("{}", &d, nullptr));
+    TEST_ASSERT_FALSE(d.has_face_style);
+    TEST_ASSERT_TRUE(payload_parse("{\"sf\":\"t\"}", &d, nullptr));
+    TEST_ASSERT_TRUE(d.has_face_style);
+    TEST_ASSERT_FALSE(d.face_custom);
+    TEST_ASSERT_TRUE(payload_parse("{\"sf\":\"000000ff2d95\"}", &d, nullptr));
+    TEST_ASSERT_TRUE(d.has_face_style);
+    TEST_ASSERT_TRUE(d.face_custom);
+    TEST_ASSERT_EQUAL_HEX32(0xff2d95, d.face_eye);
+    TEST_ASSERT_TRUE(payload_parse("{\"sf\":\"black\"}", &d, nullptr));
+    TEST_ASSERT_FALSE(d.has_face_style);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_codex_fields);
@@ -451,5 +467,6 @@ int main(void) {
     RUN_TEST(test_fable_weekly);
     RUN_TEST(test_long_strings_truncate);
     RUN_TEST(test_account_name);
+    RUN_TEST(test_face_style);
     return UNITY_END();
 }

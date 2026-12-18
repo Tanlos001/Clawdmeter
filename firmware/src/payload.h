@@ -36,6 +36,8 @@
 //       (button_action.h), -1 absent or unknown
 //   th  the palette: TH_COUNT 6-digit hex colours run together (theme_palette.h);
 //       has_theme false when absent or malformed
+//   sf  fork: the screensaver face, "t" (the theme's) or 12 hex digits, fill
+//       then eyes; has_face_style false when absent or malformed
 //   pv  "codex" = an OpenAI Codex account (a trial): the Codex screen
 //   rc  Codex reset credits held (0-999, -1 absent)
 //   rx  each held credit's expiry date ("Dec 1"), soonest first, at most 10

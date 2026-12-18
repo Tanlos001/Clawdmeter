@@ -113,6 +113,36 @@ static void test_mono_panel_prints_the_default_palette(void) {
     }
 }
 
+// Fork: the screensaver face's own colours (`sf`).
+static void test_face_colours(void) {
+    bool custom = true;
+    uint32_t fill = 1, eye = 2;
+    TEST_ASSERT_TRUE(theme_parse_face("t", &custom, &fill, &eye));
+    TEST_ASSERT_FALSE(custom);
+    TEST_ASSERT_TRUE(theme_parse_face("00000000E5FF", &custom, &fill, &eye));
+    TEST_ASSERT_TRUE(custom);
+    TEST_ASSERT_EQUAL_HEX32(0x000000, fill);
+    TEST_ASSERT_EQUAL_HEX32(0x00e5ff, eye);
+    TEST_ASSERT_FALSE(theme_parse_face("", &custom, &fill, &eye));
+    TEST_ASSERT_FALSE(theme_parse_face("000000", &custom, &fill, &eye));
+    TEST_ASSERT_FALSE(theme_parse_face("00000000e5fg", &custom, &fill, &eye));
+
+    // Off: the theme's Clawd and eye colours, whatever the palette is.
+    theme_face_set(false, 0, 0);
+    TEST_ASSERT_EQUAL_HEX32(theme_hex(TH_CLAWD), theme_face_fill_hex());
+    TEST_ASSERT_EQUAL_HEX32(theme_hex(TH_EYE), theme_face_eye_hex());
+    // On: its own, and the sprite's TH_CLAWD is untouched.
+    const uint32_t clawd = theme_hex(TH_CLAWD);
+    TEST_ASSERT_TRUE(theme_face_set(true, 0x000000, 0x00e5ff));
+    TEST_ASSERT_FALSE(theme_face_set(true, 0x000000, 0x00e5ff));   // no change
+    TEST_ASSERT_EQUAL_HEX32(0x000000, theme_face_fill_hex());
+    TEST_ASSERT_EQUAL_HEX32(0x00e5ff, theme_face_eye_hex());
+    TEST_ASSERT_EQUAL_HEX32(clawd, theme_hex(TH_CLAWD));
+    TEST_ASSERT_TRUE(theme_face_set(false, 0x123456, 0x654321));
+    TEST_ASSERT_FALSE(theme_face_custom());
+    TEST_ASSERT_EQUAL_HEX32(clawd, theme_face_fill_hex());
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_default_clawd_keeps_the_official_colours);
@@ -121,5 +151,6 @@ int main(void) {
     RUN_TEST(test_rgb565);
     RUN_TEST(test_mono_panel_prints_the_default_palette);
     RUN_TEST(test_fable_colour);
+    RUN_TEST(test_face_colours);
     return UNITY_END();
 }

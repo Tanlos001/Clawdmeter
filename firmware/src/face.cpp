@@ -22,8 +22,10 @@
 #define BLINK_GAP  140
 #define GLANCE_MS  280
 
-#define COL_FACE   theme_color(TH_CLAWD)      // Clawd orange by default
-#define COL_EYE    theme_color(TH_EYE)
+// Fork: the face can have colours of its own (`sf`, theme_palette.h);
+// without them these are TH_CLAWD and TH_EYE, Clawd orange and near black.
+#define COL_FACE   lv_color_hex(theme_face_fill_hex())
+#define COL_EYE    lv_color_hex(theme_face_eye_hex())
 
 static Field     field;      // the body + arms: redraws only what changes
 static lv_obj_t* root = NULL; // == field.obj: full screen, never moves; the eyes are its children

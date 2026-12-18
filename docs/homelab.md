@@ -105,3 +105,17 @@ Linux writing `~/.config/clawdmeter/homelab.json` works the same way.
 | App: forwarding | `desktop/crates/clawdmeter-core/src/homelab.rs`, `daemon.rs` (search `homelab`) |
 | Script | `tools/homelab/Clawdmeter-Homelab.ps1` |
 | Simulator scenario | `firmware/sim/homelab.jsonl` (serial command `homelab on|off|toggle`) |
+
+## Screensaver face (fork feature)
+
+**Device → Screensaver face** picks the face's colours: **Clawd** (the
+theme's, as upstream) or **Black**, with **Face eyes** in orange, cyan,
+pink, green, purple or white. Only the screensaver face changes; the little
+Clawd on the meters keeps the theme's colour. Black also saves power on an
+AMOLED, whose black pixels are off.
+
+The app sends it as `sf` with every data payload: `t` for the theme's
+colours, or the face's colour and its eyes' as twelve hex digits
+(`00000000e5ff`). The board keeps the last value in its settings
+(`theme_face_set`, `firmware/src/theme_palette.h`). Config keys:
+`face_style = clawd|black`, `face_eyes = orange|cyan|pink|green|purple|white`.

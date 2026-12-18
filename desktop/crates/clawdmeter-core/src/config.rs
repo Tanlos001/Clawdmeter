@@ -387,6 +387,107 @@ impl ResetTime {
     }
 }
 
+/// Fork: `face_style`, the screensaver face's colours.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FaceStyle {
+    /// The theme's Clawd colour with its eye colour (default, as upstream).
+    #[default]
+    Clawd,
+    /// Black, with the [`FaceEyes`] colour for the eyes. The corner sprite
+    /// keeps the theme's Clawd colour.
+    Black,
+}
+
+impl FaceStyle {
+    /// Every option, in the order the Device page shows them.
+    pub const ALL: [FaceStyle; 2] = [FaceStyle::Clawd, FaceStyle::Black];
+
+    /// Parse a config value; anything unknown is `Clawd`.
+    pub fn parse(v: &str) -> Self {
+        match v.trim().to_ascii_lowercase().as_str() {
+            "black" => FaceStyle::Black,
+            _ => FaceStyle::Clawd,
+        }
+    }
+
+    /// The config-file spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FaceStyle::Clawd => "clawd",
+            FaceStyle::Black => "black",
+        }
+    }
+}
+
+/// Fork: `face_eyes`, the eye colour on the black screensaver face.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FaceEyes {
+    /// Clawd's orange.
+    #[default]
+    Orange,
+    /// Cyan.
+    Cyan,
+    /// Hot pink.
+    Pink,
+    /// Bright green.
+    Green,
+    /// Purple.
+    Purple,
+    /// Near white.
+    White,
+}
+
+impl FaceEyes {
+    /// Every option, in the order the Device page shows them.
+    pub const ALL: [FaceEyes; 6] =
+        [FaceEyes::Orange, FaceEyes::Cyan, FaceEyes::Pink, FaceEyes::Green, FaceEyes::Purple, FaceEyes::White];
+
+    /// Parse a config value; anything unknown is `Orange`.
+    pub fn parse(v: &str) -> Self {
+        match v.trim().to_ascii_lowercase().as_str() {
+            "cyan" => FaceEyes::Cyan,
+            "pink" => FaceEyes::Pink,
+            "green" => FaceEyes::Green,
+            "purple" => FaceEyes::Purple,
+            "white" => FaceEyes::White,
+            _ => FaceEyes::Orange,
+        }
+    }
+
+    /// The config-file spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FaceEyes::Orange => "orange",
+            FaceEyes::Cyan => "cyan",
+            FaceEyes::Pink => "pink",
+            FaceEyes::Green => "green",
+            FaceEyes::Purple => "purple",
+            FaceEyes::White => "white",
+        }
+    }
+
+    /// The colour, 0xRRGGBB.
+    pub fn rgb(self) -> u32 {
+        match self {
+            FaceEyes::Orange => 0xd97757,
+            FaceEyes::Cyan => 0x00e5ff,
+            FaceEyes::Pink => 0xff2d95,
+            FaceEyes::Green => 0x39ff88,
+            FaceEyes::Purple => 0xa66bff,
+            FaceEyes::White => 0xf5f5f5,
+        }
+    }
+}
+
+/// Fork: the payload's `sf` for a face style: `t` follows the theme, else
+/// the face's colour and its eyes' as twelve hex digits.
+pub fn face_code(style: FaceStyle, eyes: FaceEyes) -> String {
+    match style {
+        FaceStyle::Clawd => "t".to_owned(),
+        FaceStyle::Black => format!("000000{:06x}", eyes.rgb()),
+    }
+}
+
 /// A time of day to the minute, 24-hour, spelled `23:00` in the config.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TimeOfDay(u16);
@@ -785,6 +886,10 @@ pub struct Settings {
     /// How the device's meters say when a window resets (`rt`, default
     /// the countdown).
     pub reset_time: ResetTime,
+    /// Fork: the screensaver face's colours (`face_style`, `sf`).
+    pub face_style: FaceStyle,
+    /// Fork: the black face's eye colour (`face_eyes`).
+    pub face_eyes: FaceEyes,
     /// How long the device sits quiet before Clawd's face covers the meters
     /// (`ss` minutes, default 10).
     pub screensaver: ScreensaverAfter,
@@ -1001,6 +1106,8 @@ impl Settings {
             attention_anim: cfg.get("attention_anim").map(AttentionAnim::parse).unwrap_or_default(),
             pace_marker: on_off(cfg.get("pace_marker"), false),
             reset_time: cfg.get("reset_time").map(ResetTime::parse).unwrap_or_default(),
+            face_style: cfg.get("face_style").map(FaceStyle::parse).unwrap_or_default(),
+            face_eyes: cfg.get("face_eyes").map(FaceEyes::parse).unwrap_or_default(),
             screensaver: cfg.get("screensaver").map(ScreensaverAfter::parse).unwrap_or_default(),
             tap_face: on_off(cfg.get("tap_face"), true),
             display_sleep: cfg.get("display_sleep").map(DisplaySleep::parse).unwrap_or_default(),
@@ -1185,6 +1292,12 @@ impl Settings {
         }
         if current.reset_time != self.reset_time {
             cfg.set("reset_time", self.reset_time.as_str());
+        }
+        if current.face_style != self.face_style {
+            cfg.set("face_style", self.face_style.as_str());
+        }
+        if current.face_eyes != self.face_eyes {
+            cfg.set("face_eyes", self.face_eyes.as_str());
         }
         if current.display_sleep != self.display_sleep {
             cfg.set("display_sleep", self.display_sleep.as_str());
@@ -1766,6 +1879,19 @@ mod tests {
         s.display_sleep = DisplaySleep::QuietHours;
         s.apply_to(&mut cfg, &paths());
         assert_eq!(cfg.get("display_sleep"), Some("quiet"));
+    }
+
+    #[test]
+    fn face_style_and_eyes() {
+        let s = settings("");
+        assert_eq!((s.face_style, s.face_eyes), (FaceStyle::Clawd, FaceEyes::Orange));
+        let s = settings("face_style = Black\nface_eyes = cyan\n");
+        assert_eq!((s.face_style, s.face_eyes), (FaceStyle::Black, FaceEyes::Cyan));
+        assert_eq!(face_code(s.face_style, s.face_eyes), "00000000e5ff");
+        assert_eq!(face_code(FaceStyle::Clawd, FaceEyes::Cyan), "t");
+        for e in FaceEyes::ALL {
+            assert_eq!(FaceEyes::parse(e.as_str()), e, "round trip");
+        }
     }
 
     #[test]

@@ -185,13 +185,18 @@ pub struct Payload {
     /// the last value it got; other boards ignore it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ro: Option<i8>,
+    /// Fork: the screensaver face's colours ([`crate::config::face_code`]):
+    /// `t` for the theme's, or the face's and its eyes' as twelve hex digits.
+    /// The device keeps the last value it got.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sf: Option<String>,
 }
 
 /// Every key [`Payload`] can emit, in serialization order.
 pub const PAYLOAD_KEYS: &[&str] = &[
     "s", "sr", "w", "wr", "wf", "st", "acct", "pv", "an", "al", "rc", "rx", "tp", "pd", "rd", "t", "tf", "lt", "so",
     "wo", "c", "ok", "b", "m", "x", "a", "e", "es", "n", "rp", "lv", "aa", "pm", "rt", "ss", "pk", "ds", "qs", "qe",
-    "k1", "k2", "k3", "th", "fc", "ro",
+    "k1", "k2", "k3", "th", "fc", "ro", "sf",
 ];
 
 /// The fast-clock keys added in v0.4 (old firmware ignores them).
@@ -1002,6 +1007,7 @@ mod tests {
             th: Some(Palette::default()),
             fc: Some(Palette::default().fable()),
             ro: Some(-1),
+            sf: Some("t".to_owned()),
         };
         let v: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&pl.to_json()).unwrap();
         // serde_json's Map is sorted without preserve_order; check membership.

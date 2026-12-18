@@ -76,6 +76,10 @@ struct UsageData {
     uint32_t theme[TH_COUNT];// `th` the palette, 0xRRGGBB per token (theme_palette.h)
     bool     has_fable_color;// `fc` present and well-formed
     uint32_t fable_color;    // `fc` the Fable overlay's colour, 0xRRGGBB (fable.h)
+    bool     has_face_style; // fork: `sf` present and well-formed (theme_palette.h)
+    bool     face_custom;    // `sf` twelve hex digits (else "t": follow the theme)
+    uint32_t face_fill;      // `sf` the screensaver face's colour
+    uint32_t face_eye;       // `sf` its eyes' colour
     bool ok;                 // data parse succeeded
     bool valid;              // false until first successful parse
 };

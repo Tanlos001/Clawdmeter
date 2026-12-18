@@ -77,6 +77,9 @@ void theme_prefs_load(void) {
     }
     prefs.begin("clawdmeter", true);
     if (prefs.isKey("fable_col")) theme_fable_set((uint32_t)prefs.getInt("fable_col", (int32_t)theme_fable_hex()));
+    if (prefs.isKey("face_on"))
+        theme_face_set(prefs.getInt("face_on", 0) != 0, (uint32_t)prefs.getInt("face_fill", 0),
+                       (uint32_t)prefs.getInt("face_eye", 0));
     prefs.end();
 }
 
@@ -247,6 +250,21 @@ void fable_color_set(uint32_t rgb) {
     prefs.end();
     ui_apply_theme();
     Serial.printf("Fable colour: %06lx\n", (unsigned long)theme_fable_hex());
+}
+
+// Fork: the screensaver face's own colours (`sf`), kept apart from the palette.
+void face_style_set(bool custom, uint32_t fill, uint32_t eye) {
+    if (board_caps().mono_panel) return;   // 1-bit: the default face only
+    if (!theme_face_set(custom, fill, eye)) return;
+    Preferences prefs;
+    prefs.begin("clawdmeter", false);
+    prefs.putInt("face_on", theme_face_custom() ? 1 : 0);
+    prefs.putInt("face_fill", (int32_t)theme_face_fill_hex());
+    prefs.putInt("face_eye", (int32_t)theme_face_eye_hex());
+    prefs.end();
+    face_apply_theme();
+    Serial.printf("Face colours: %s %06lx %06lx\n", custom ? "own" : "theme",
+                  (unsigned long)theme_face_fill_hex(), (unsigned long)theme_face_eye_hex());
 }
 
 void theme_set(const uint32_t p[TH_COUNT]) {
