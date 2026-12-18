@@ -131,8 +131,8 @@ function Build-Json($svc, $stats, $np, $alert) {
 function Get-KumaServices {
     if (-not $KumaUrl -or -not $KumaStatusSlug) { return @() }
     try {
-        $page  = Invoke-RestMethod -Uri "$KumaUrl/api/status-page/$KumaStatusSlug" -TimeoutSec 5
-        $beats = Invoke-RestMethod -Uri "$KumaUrl/api/status-page/heartbeat/$KumaStatusSlug" -TimeoutSec 5
+        $page  = Invoke-RestMethod -Uri "$KumaUrl/api/status-page/$KumaStatusSlug" -TimeoutSec 20
+        $beats = Invoke-RestMethod -Uri "$KumaUrl/api/status-page/heartbeat/$KumaStatusSlug" -TimeoutSec 20
     } catch {
         Write-Verbose "Uptime Kuma: $($_.Exception.Message)"
         return @([pscustomobject]@{ Name = 'Uptime Kuma'; State = 0; Order = 0 })
