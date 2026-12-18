@@ -260,9 +260,11 @@ function Update-Alert {
 }
 
 function Write-Homelab {
-    $svc   = Get-KumaServices
-    $stats = Get-Stats
-    $np    = Get-NowPlaying
+    # @(): Windows PowerShell 5.1 hands back a lone result as a bare object,
+    # and a [pscustomobject] has no .Count there, so one item would vanish.
+    $svc   = @(Get-KumaServices)
+    $stats = @(Get-Stats)
+    $np    = @(Get-NowPlaying)
     Update-Alert
     $alert = $null
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
